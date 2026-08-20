@@ -167,9 +167,9 @@ Spend a few minutes exploring the available commands.
 
 Write down two things that `specify` can do besides initializing a project.
 
-1. ---
+1. `specify check`: Check that all required coding agent tools (such as Claude Code, GitHub Copilot, Cursor, etc.) are installed and available.
 
-2. ---
+2. `specify self check` / `specify self upgrade`: Check for newer releases and upgrade the Specify CLI in place.
 
 ---
 
@@ -279,16 +279,13 @@ Before continuing, explain to your partner:
 Write your answer:
 
 **spec.md**
-
----
+Defines the functional requirements and user expectations from a technology-agnostic user perspective (stories, acceptance criteria, edge cases).
 
 **plan.md**
-
----
+Defines the technical architecture, target files, configurations, database constraints, and overall approach to implementing the spec.
 
 **tasks.md**
-
----
+Defines concrete, actionable development and testing steps structured sequentially to deliver the planned feature stories.
 
 ---
 
@@ -336,19 +333,15 @@ Identify at least three rules that could affect future implementation.
 
 | Principle | How might this affect implementation? |
 | --------- | ------------------------------------- |
-| 1.        |                                       |
-| 2.        |                                       |
-| 3.        |                                       |
+| 1. Readable Code | Requires clean structure and detailed commenting on complex logic |
+| 2. Automated Testing | Requires verification coverage for critical backend route handlers |
+| 3. Secret Management | Prohibits hardcoding any credentials in code, requiring env configs |
 
 ### Think
 
 Why should the constitution be created **before** the feature plan?
 
----
-
----
-
----
+Creating the constitution first ensures that the engineering principles and constraints (such as tech stack limits, quality standards, and validation expectations) are established as governance. This guides the plan and tasks to be compliant from the very start, preventing design patterns that violate core standards.
 
 # Part 5 — Select a Feature
 
@@ -380,7 +373,7 @@ Avoid very large features such as:
 
 Write your feature:
 
-> **Feature:** _______________________________________________
+> **Feature:** Clear Chat History (Reset active conversation on both frontend and backend)
 
 ---
 
@@ -459,22 +452,17 @@ Look for:
 Answer:
 
 **1. Who is the user?**
-
----
+A user chatting with the assistant who wants to start a fresh topic or clear the page.
 
 **2. What problem are they trying to solve?**
-
----
+They want to clear the visual clutter on the page and reset the server-side context so that the LLM does not get confused by prior messages or waste tokens on old contexts.
 
 **3. List two acceptance criteria.**
-
-1. ---
-
-2. ---
+1. Given a chat containing messages, when clicking "Clear Chat", all message bubbles are removed from the DOM and empty welcome state is re-rendered.
+2. Given a conversation history stored on the server, when a reset request is sent, the server resets the active in-memory conversation array back to its system prompt.
 
 **4. Find one requirement that could still be interpreted differently by two developers.**
-
----
+How the "Clear Chat" button looks and where it is placed in the user interface header.
 
 That ambiguity is what we will address next.
 
@@ -518,19 +506,17 @@ Then inspect the updated specification.
 
 | Before Clarification | Decision |
 | -------------------- | -------- |
-|                      |          |
-|                      |          |
-|                      |          |
+| UX confirmation prompt | Trigger a browser confirmation dialog (`confirm()`) before clearing. |
+| UI button placement | Place in top-right header as a translucent glass icon button. |
+| Button empty state | Keep the button disabled when no user/assistant messages are in view. |
 
 ### Reflection
 
 Which clarification would have caused the biggest implementation problem if it had not been resolved?
-
----
+The UX confirmation prompt.
 
 Why?
-
----
+Without confirmation, users might accidentally click the trash button and lose their entire active chat history, causing frustration and a poor user experience.
 
 ---
 
@@ -594,20 +580,17 @@ Review them.
 Answer:
 
 **What files/components are expected to change?**
-
----
+- `server.js` (Backend Express server)
+- `public/index.html` (Frontend HTML, CSS, JavaScript logic)
 
 **Does the feature require database changes?**
-
----
+No, conversation history is stored in-memory in `server.js`.
 
 **Does it introduce an API?**
-
----
+Yes, a `POST /api/clear` route.
 
 **What testing strategy is proposed?**
-
----
+Manual acceptance validation checking button disabled/enabled states, confirmation modal behavior, UI cleanups, and verifying that the context is actually reset on the server.
 
 ---
 
@@ -651,20 +634,16 @@ Better tasks:
 Find:
 
 **One setup task**
-
----
+`T001` (Verify folder structure and environment)
 
 **One implementation task**
-
----
+`T003` (Create the HTML button element in `public/index.html`)
 
 **One testing task**
-
----
+`T009` (Conduct manual acceptance tests and reflections)
 
 **One task that depends on another task**
-
----
+`T007` (Link frontend click listener to make a POST fetch call to `/api/clear`, which depends on `T006` backend route handler)
 
 ---
 
@@ -719,15 +698,13 @@ This represents a traceability problem.
 
 Did `/speckit.analyze` identify any issues?
 
-**Yes / No**
+**Yes**
 
 If yes, record one:
-
----
+Identified that the specification lacked a clear rule for how the button behaves when the chat is empty.
 
 How did you resolve it?
-
----
+Added FR-006 to specify that the button must be disabled when the chat is empty, and mapped it to task `T008` in `tasks.md`.
 
 If necessary, update your specification, plan, or tasks before moving forward.
 
@@ -815,10 +792,10 @@ For each important requirement, check the actual application.
 
 | Requirement / Acceptance Criterion | Pass | Fail | Evidence |
 | ---------------------------------- | ---- | ---- | -------- |
-|                                    |      |      |          |
-|                                    |      |      |          |
-|                                    |      |      |          |
-|                                    |      |      |          |
+| FR-001 (POST /api/clear endpoint)  | Pass |  -   | HTTP 200 returned on request |
+| FR-002 (Server conversation reset) | Pass |  -   | Confirmed backend ignores Vin |
+| FR-003 (UI Clear button layout)    | Pass |  -   | Placed correctly in header |
+| FR-004 (Confirmation prompt OK)    | Pass |  -   | Prompts user and clears on OK |
 
 If something fails, determine whether the problem came from:
 
@@ -859,24 +836,19 @@ Tests
 Pick **one requirement** from your project and trace it through the development artifacts.
 
 ### Requirement
-
----
+FR-002: Backend MUST reset the global `conversation` array to its initial state when `/api/clear` is called.
 
 ### Where is it represented in the plan?
-
----
+Represented in the plan under **Architectural Changes -> Backend Endpoint**.
 
 ### Which task implements it?
-
----
+Task `T006`.
 
 ### Which code implements it?
-
----
+`app.post('/api/clear', ...)` inside `server.js`.
 
 ### How is it tested or verified?
-
----
+By running manual test `T009`, asking the model "Who did I say I was?" after clearing, and confirming it doesn't know.
 
 This is called **traceability**.
 
@@ -957,58 +929,28 @@ Record anything it discovers:
 Answer each question briefly.
 
 ## 1. Before this lab, how would you normally implement this feature?
-
----
-
----
+By straight coding immediately, adding the button and route concurrently without specifications or edge-case consideration.
 
 ## 2. What changed when you were forced to specify the feature before coding?
-
----
-
----
+It forced design checks on boundaries, safety dialogs, and disabled states before editing the actual application code.
 
 ## 3. Which command had the greatest effect on implementation quality?
-
-```text
-/speckit.constitution
-/speckit.specify
-/speckit.clarify
-/speckit.plan
-/speckit.tasks
-/speckit.analyze
-/speckit.implement
-```
+`/speckit.clarify`
 
 Why?
-
----
-
----
+It highlighted the need for a confirmation dialog to prevent accidental clicks from wiping out active context history.
 
 ## 4. What ambiguity did `/speckit.clarify` expose that you might otherwise have ignored?
-
----
-
----
+Accidental deletions and placement tooltip alignment.
 
 ## 5. Did `/speckit.analyze` identify anything that humans or the AI had missed?
-
----
-
----
+Yes, it identified that the disabled state rule (FR-006) was missing a corresponding task trace.
 
 ## 6. What is one disadvantage or cost of adopting SDD?
-
----
-
----
+It requires more time upfront to document and trace specifications before writing source code.
 
 ## 7. For what kind of development work do you think SDD would be most useful?
-
----
-
----
+Complex systems with API contracts, database schemas, and critical integrations where alignment is vital.
 
 ---
 
